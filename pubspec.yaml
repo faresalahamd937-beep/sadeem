@@ -1,1 +1,16 @@
 
+name: sadeem
+description: Music player
+publish_to: none
+version: 1.1.0+2
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  just_audio: ^0.9.40
+  just_audio_background: ^0.0.1-beta.13
+  photo_manager: ^3.6.0
+  path_provider: ^2.1.4
+flutter:
+  uses-material-design: true
