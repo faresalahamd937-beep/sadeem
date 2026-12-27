@@ -191,3 +191,85 @@ class _HomeState extends State<Home> {
                 context,
                 MaterialPageRoute(
                     builder: (_) => Scaffold(
+                        appBar: AppBar(title: Text(e.key)),
+                        body: songList(e.value))))))
+    ]);
+  }
+
+  Widget favorites() => ValueListenableBuilder<Set<String>>(
+      valueListenable: favs,
+      builder: (_, f, __) => songList(songs.where((a) => f.contains(a.id)).toList()));
+
+  @override
+  Widget build(BuildContext context) {
+    final body = loading
+        ? const Center(child: CircularProgressIndicator())
+        : denied
+            ? Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('اسمح بالوصول إلى الموسيقى لعرض أغانيك'),
+                TextButton(onPressed: PhotoManager.openSetting, child: const Text('فتح الإعدادات')),
+                TextButton(onPressed: load, child: const Text('إعادة المحاولة')),
+              ]))
+            : [home, all, folders, favorites][tab]();
+    return Scaffold(
+      body: SafeArea(child: body),
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        withSong((c, m) => ListTile(
+            tileColor: Colors.white10,
+            leading: cover(44),
+            title: Text(m.title, maxLines: 1),
+            trailing: playButton(24),
+            onTap: () =>
+                Navigator.push(c, MaterialPageRoute(builder: (_) => const PlayerPage())))),
+        NavigationBar(
+            selectedIndex: tab,
+            onDestinationSelected: (i) => setState(() => tab = i),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.home), label: 'الرئيسية'),
+              NavigationDestination(icon: Icon(Icons.music_note), label: 'الأغاني'),
+              NavigationDestination(icon: Icon(Icons.folder), label: 'المجلدات'),
+              NavigationDestination(icon: Icon(Icons.favorite), label: 'المفضلة'),
+            ])
+      ]),
+    );
+  }
+}
+
+class PlayerPage extends StatelessWidget {
+  const PlayerPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      appBar: AppBar(title: const Text('يعمل الآن')),
+      body: withSong((_, m) => SingleChildScrollView(
+          padding: const EdgeInsets.all(28),
+          child: Column(children: [
+            Center(child: cover(260)),
+            const SizedBox(height: 24),
+            Text(m.title, maxLines: 2, style: const TextStyle(fontSize: 22)),
+            StreamBuilder<Duration>(
+                stream: player.positionStream,
+                builder: (_, p) {
+                  final total = player.duration?.inMilliseconds.toDouble() ?? 1;
+                  final now =
+                      (p.data?.inMilliseconds.toDouble() ?? 0).clamp(0.0, total).toDouble();
+                  return Slider(
+                      max: total,
+                      value: now,
+                      onChanged: (v) => player.seek(Duration(milliseconds: v.round())));
+                }),
+            Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  IconButton(
+                      iconSize: 40,
+                      onPressed: player.seekToPrevious,
+                      icon: const Icon(Icons.skip_previous)),
+                  playButton(48),
+                  IconButton(
+                      iconSize: 40,
+                      onPressed: player.seekToNext,
+                      icon: const Icon(Icons.skip_next)),
+                ])),
+          ]))));
+}
